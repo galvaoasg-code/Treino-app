@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Controle de Treino — Recomposição</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 100px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h1 { font-size: 1.05rem; margin: 0; font-weight: 700; }
+    .week-select {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 10px; font-size: 0.9rem; font-weight: 600;
+    }
+    .tabs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
+    .tab-btn {
+      flex: 1 0 auto; white-space: nowrap; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); padding: 9px 14px;
+      border-radius: 10px; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    main { padding: 14px 16px; max-width: 680px; margin: 0 auto; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .mode-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 11px; border-radius: 12px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    .mode-btn.active { border-color: var(--blue); color: var(--blue); background: rgba(56, 189, 248, 0.14); }
+    .status-pill { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+    .goals-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .goal-item { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    .goal-item input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .workout-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .ex-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .ex-name { font-size: 0.98rem; font-weight: 700; line-height: 1.25; }
+    .ex-meta { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .rest-chip {
+      background: rgba(56, 189, 248, 0.14); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 6px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .inputs-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-top: 8px; }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input[type="number"] {
+      width: 100%; background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 10px; border-radius: 10px; font-size: 0.95rem; font-weight: 600;
+    }
+    .vol-badge { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; text-align: center; min-width: 78px; }
+    .vol-badge span { display: block; font-size: 0.68rem; color: var(--muted); }
+    .vol-badge strong { font-size: 0.88rem; color: var(--accent); }
+    .tip-up {
+      margin-top: 8px; font-size: 0.78rem; color: var(--amber); background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.28); padding: 6px 10px; border-radius: 8px; font-weight: 600;
+    }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .stat-box small { color: var(--muted); font-size: 0.75rem; display: block; }
+    .stat-box strong { font-size: 1.25rem; color: var(--text); display: block; margin-top: 4px; }
+    .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .btn-primary {
+      width: 100%; background: var(--accent); color: #052e16; border: none; padding: 12px;
+      border-radius: 12px; font-weight: 800; font-size: 0.95rem; cursor: pointer; margin-bottom: 10px;
+    }
+    .btn-outline {
+      width: 100%; background: transparent; color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.45);
+      padding: 10px; border-radius: 12px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    .timer-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #0b1220; border-top: 1px solid var(--border);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 30;
+    }
+    .timer-display { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); min-width: 64px; }
+    .timer-controls { display: flex; gap: 6px; }
+    .t-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 7px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .t-btn.start { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <h1>Controle de Treino</h1>
+      <select id="weekSelect" class="week-select" aria-label="Selecionar semana">
+        <option value="1">Semana 1</option><option value="2">Semana 2</option><option value="3">Semana 3</option><option value="4">Semana 4</option>
+        <option value="5">Semana 5</option><option value="6">Semana 6</option><option value="7">Semana 7</option><option value="8">Semana 8</option>
+      </select>
+    </div>
+    <div id="workoutTabs" class="tabs"></div>
+  </header>
+
+  <main>
+    <div class="mode-switch">
+      <button id="btnModeFB" type="button" class="mode-btn">Full Body (3x)</button>
+      <button id="btnModeUL" type="button" class="mode-btn">Upper/Lower (4x)</button>
+    </div>
+    <div id="statusPill" class="status-pill">Pronto para usar</div>
+
+    <section id="viewWorkout">
+      <div class="goals-card">
+        <label class="goal-item"><input type="checkbox" id="chkCreatina" /> Creatina OK</label>
+        <label class="goal-item"><input type="checkbox" id="chkProteina" /> Proteína OK</label>
+      </div>
+      <div id="exerciseList"></div>
+    </section>
+
+    <section id="viewEvolucao" class="hidden">
+      <div class="summary-grid">
+        <div class="stat-box"><small>Volume da Semana</small><strong id="statWeekVol">0 kg</strong></div>
+        <div class="stat-box"><small>Volume Total (8 Sem)</small><strong id="statTotalVol">0 kg</strong></div>
+      </div>
+      <div class="chart-card">
+        <h3>Evolução de Volume Semanal (kg)</h3>
+        <div id="svgChart"></div>
+      </div>
+      <button id="btnExportCsv" type="button" class="btn-primary">Exportar CSV</button>
+      <button id="btnReset" type="button" class="btn-outline">Resetar dados</button>
+    </section>
+  </main>
+
+  <div class="timer-bar">
+    <div class="timer-display" id="timerDisplay">01:00</div>
+    <div class="timer-controls">
+      <button type="button" class="t-btn" data-rest="60">60s</button>
+      <button type="button" class="t-btn" data-rest="75">75s</button>
+      <button type="button" class="t-btn" data-rest="90">90s</button>
+      <button type="button" class="t-btn start" id="btnTimerToggle">▶</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DATA = {
+        fb: {
+          label: "Full Body (3x)",
+          days: [
+            { id: "FB1", name: "FB 1 (Seg)", exercises: [
+              { id: "fb1_1", name: "Supino inclinado (máq/halter)", sets: 3, reps: "8-12", maxRep: 12, rest: 90 },
+              { id: "fb1_2", name: "Puxada frontal aberta", sets: 3, reps: "8-12", maxRep: 12, rest: 90 },
+              { id: "fb1_3", name: "Leg Press 45°", sets: 3, reps: "10-12", maxRep: 12, rest: 90 },
+              { id: "fb1_4", name: "Mesa flexora", sets: 2, reps: "10-12", maxRep: 12, rest: 75 },
+              { id: "fb1_5", name: "Elevação lateral (polia)", sets: 2, reps: "12-15", maxRep: 15, rest: 60 },
+              { id: "fb1_6", name: "Prancha isométrica", sets: 2, reps: "40-60s", maxRep: 60, rest: 60 }
+            ]},
+            { id: "FB2", name: "FB 2 (Qua)", exercises: [
+              { id: "fb2_1", name: "Remada apoiada no peito", sets: 3, reps: "8-12", maxRep: 12, rest: 90 },
+              { id: "fb2_2", name: "Desenvolvimento (máq/halter)", sets: 3, reps: "8-12", maxRep: 12, rest: 90 },
+              { id: "fb2_3", name: "Cadeira extensora", sets: 3, reps: "12-15", maxRep: 15, rest: 60 },
+              { id: "fb2_4", name: "Cadeira flexora", sets: 3, reps: "10-12", maxRep: 12, rest: 75 },
+              { id: "fb2_5", name: "Tríceps corda (polia)", sets: 2, reps: "10-15", maxRep: 15, rest: 60 },
+              { id: "fb2_6", name: "Rosca direta (polia)", sets: 2, reps: "10-15", maxRep: 15, rest: 60 }
+            ]},
+            { id: "FB3", name: "FB 3 (Sex)", exercises: [
+              { id: "fb3_1", name: "Crucifixo máquina (Voador)", sets: 3, reps: "10-15", maxRep: 15, rest: 75 },
+              { id: "fb3_2", name: "Remada baixa neutra (polia)", sets: 3, reps: "8-12", maxRep: 12, rest: 90 },
+              { id: "fb3_3", name: "Afundo Smith / búlgaro", sets: 3, reps: "8-10/perna", maxRep: 10, rest: 90 },
+              { id: "fb3_4", name: "Panturrilha (Leg/em pé)", sets: 3, reps: "12-15", maxRep: 15, rest: 60 },
+              { id: "fb3_5", name: "Tríceps francês (corda)", sets: 2, reps: "10-15", maxRep: 15, rest: 60 },
+              { id: "fb3_6", name: "Abdominal supra/infra", sets: 2, reps: "12-15", maxRep: 15, rest: 60 }
+            ]}
+          ]
+        },
+        ul: {
+          label: "Upper/Lower (4x)",
+          days: [
+            { id: "A", name: "Treino A", exercises: [
+              { id: "a_1", name: "Supino inclinado (máq/halter)", sets: 3, reps: "8-12", maxRep: 12, rest: 90 },
+              { id: "a_2", name: "Puxada frontal aberta", sets: 3, reps: "8-12", maxRep: 12, rest: 90 },
+              { id: "a_3", name: "Remada apoiada no peito", sets: 3, reps: "10-12", maxRep: 12, rest: 75 },
+              { id: "a_4", name: "Elevação lateral na polia", sets: 3, reps: "12-15", maxRep: 15, rest: 60 },
+              { id: "a_5", name: "Tríceps corda na polia", sets: 2, reps: "10-15", maxRep: 15, rest: 60 },
+              { id: "a_6", name: "Rosca direta na polia", sets: 2, reps: "10-15", maxRep: 15, rest: 60 }
+            ]},
+            { id: "B", name: "Treino B", exercises: [
+              { id: "b_1", name: "Leg Press 45°", sets: 3, reps: "10-12", maxRep: 12, rest: 90 },
+              { id: "b_2", name: "Cadeira extensora", sets: 3, reps: "12-15", maxRep: 15, rest: 60 },
+              { id: "b_3", name: "Mesa flexora", sets: 3, reps: "10-12", maxRep: 12, rest: 75 },
+              { id: "b_4", name: "Panturrilha (Leg/em pé)", sets: 3, reps: "12-15", maxRep: 15, rest: 60 },
+              { id: "b_5", name: "Prancha abdominal isométrica", sets: 3, reps: "40-60s", maxRep: 60, rest: 60 }
+            ]},
+            { id: "C", name: "Treino C", exercises: [
+              { id: "c_1", name: "Remada baixa neutra (polia)", sets: 3, reps: "8-12", maxRep: 12, rest: 90 },
+              { id: "c_2", name: "Desenvolvimento (máq/halter)", sets: 3, reps: "8-12", maxRep: 12, rest: 90 },
+              { id: "c_3", name: "Crucifixo na máquina (Voador)", sets: 3, reps: "10-15", maxRep: 15, rest: 75 },
+              { id: "c_4", name: "Puxada supinada ou triângulo", sets: 2, reps: "10-12", maxRep: 12, rest: 75 },
+              { id: "c_5", name: "Tríceps francês na polia", sets: 2, reps: "10-15", maxRep: 15, rest: 60 },
+              { id: "c_6", name: "Rosca martelo com halteres", sets: 2, reps: "10-15", maxRep: 15, rest: 60 }
+            ]},
+            { id: "D", name: "Treino D", exercises: [
+              { id: "d_1", name: "Cadeira flexora", sets: 3, reps: "10-12", maxRep: 12, rest: 75 },
+              { id: "d_2", name: "Afundo Smith / búlgaro", sets: 3, reps: "8-10/perna", maxRep: 10, rest: 90 },
+              { id: "d_3", name: "Cadeira adutora", sets: 2, reps: "12-15", maxRep: 15, rest: 60 },
+              { id: "d_4", name: "Cadeira abdutora", sets: 2, reps: "12-15", maxRep: 15, rest: 60 },
+              { id: "d_5", name: "Abdominal supra/infra", sets: 3, reps: "12-15", maxRep: 15, rest: 60 }
+            ]}
+          ]
+        }
+      };
+
+      const STORE_KEY = "treino_recomposicao_v3";
+      let memoryStorage = null;
+      let state = { mode: "fb", week: 1, tab: "FB1", logs: {}, goals: {} };
+
+      function save() {
+        const serialized = JSON.stringify(state);
+        memoryStorage = serialized;
+        try { localStorage.setItem(STORE_KEY, serialized); } catch (e) {}
+      }
+
+      function load() {
+        let raw = null;
+        try { raw = localStorage.getItem(STORE_KEY); } catch (e) {}
+        if (!raw && memoryStorage) raw = memoryStorage;
+        if (!raw) return;
+        try {
+          const p = JSON.parse(raw);
+          state.mode = (p.mode === "ul") ? "ul" : "fb";
+          state.week = (Number(p.week) >= 1 && Number(p.week) <= 8) ? Number(p.week) : 1;
+          state.logs = (p.logs && typeof p.logs === "object") ? p.logs : {};
+          state.goals = (p.goals && typeof p.goals === "object") ? p.goals : {};
+          const valid = DATA[state.mode].days.map(d => d.id).concat(["EVOL"]);
+          state.tab = valid.includes(p.tab) ? p.tab : DATA[state.mode].days[0].id;
+        } catch (e) {}
+      }
+
+      function render() {
+        const days = DATA[state.mode].days;
+        if (state.tab !== "EVOL" && !days.some(d => d.id === state.tab)) state.tab = days[0].id;
+
+        document.getElementById("weekSelect").value = String(state.week);
+        document.getElementById("btnModeFB").classList.toggle("active", state.mode === "fb");
+        document.getElementById("btnModeUL").classList.toggle("active", state.mode === "ul");
+
+        const tabsEl = document.getElementById("workoutTabs");
+        tabsEl.innerHTML = "";
+        days.concat([{ id: "EVOL", name: "Evolução" }]).forEach(d => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tab-btn" + (state.tab === d.id ? " active" : "");
+          btn.textContent = d.name;
+          btn.onclick = () => { state.tab = d.id; save(); render(); };
+          tabsEl.appendChild(btn);
+        });
+
+        const isEvol = state.tab === "EVOL";
+        document.getElementById("viewWorkout").classList.toggle("hidden", isEvol);
+        document.getElementById("viewEvolucao").classList.toggle("hidden", !isEvol);
+
+        if (isEvol) {
+          document.getElementById("statusPill").textContent = DATA[state.mode].label + " · Evolução · Semana " + state.week;
+          renderEvolucao();
+        } else {
+          const day = days.find(d => d.id === state.tab) || days[0];
+          document.getElementById("statusPill").textContent = DATA[state.mode].label + " · " + day.name + " · Semana " + state.week;
+          renderWorkout(day);
+        }
+      }
+
+      function renderWorkout(day) {
+        const gKey = state.mode + "_w" + state.week + "_" + day.id;
+        const g = state.goals[gKey] || { creatina: false, proteina: false };
+        const chkC = document.getElementById("chkCreatina");
+        const chkP = document.getElementById("chkProteina");
+        chkC.checked = !!g.creatina;
+        chkP.checked = !!g.proteina;
+        chkC.onchange = () => { state.goals[gKey] = { creatina: chkC.checked, proteina: chkP.checked }; save(); };
+        chkP.onchange = () => { state.goals[gKey] = { creatina: chkC.checked, proteina: chkP.checked }; save(); };
+
+        const listEl = document.getElementById("exerciseList");
+        listEl.innerHTML = "";
+        day.exercises.forEach(ex => {
+          const key = ex.id + "_w" + state.week;
+          const entry = state.logs[key] || { kg: "", reps: "" };
+          const kg = parseFloat(entry.kg) || 0;
+          const reps = parseFloat(entry.reps) || 0;
+          const vol = Math.round(ex.sets * kg * reps);
+
+          const card = document.createElement("div");
+          card.className = "workout-card";
+          card.innerHTML =
+            '<div class="ex-header"><div><div class="ex-name"></div><div class="ex-meta"></div></div><button type="button" class="rest-chip"></button></div>' +
+            '<div class="inputs-row"><div><label>Carga (kg)</label><input type="number" step="0.5" inputmode="decimal" placeholder="0" class="in-kg" /></div>' +
+            '<div><label>Reps</label><input type="number" step="1" inputmode="numeric" placeholder="0" class="in-reps" /></div>' +
+            '<div class="vol-badge"><span>Vol.</span><strong class="vol-val"></strong></div></div>' +
+            '<div class="tip-up">Teto atingido! Considere subir carga na próxima semana.</div>';
+
+          card.querySelector(".ex-name").textContent = ex.name;
+          card.querySelector(".ex-meta").textContent = ex.sets + " séries × " + ex.reps + " reps";
+          const restBtn = card.querySelector(".rest-chip");
+          restBtn.textContent = ex.rest + "s";
+          restBtn.onclick = () => startRest(ex.rest);
+
+          const inKg = card.querySelector(".in-kg");
+          const inReps = card.querySelector(".in-reps");
+          const volEl = card.querySelector(".vol-val");
+          const tipEl = card.querySelector(".tip-up");
+
+          inKg.value = entry.kg;
+          inReps.value = entry.reps;
+          volEl.textContent = vol + " kg";
+          tipEl.classList.toggle("hidden", !(reps >= ex.maxRep && ex.maxRep > 0));
+
+          const onInput = () => {
+            state.logs[key] = { kg: inKg.value, reps: inReps.value };
+            save();
+            const nKg = parseFloat(inKg.value) || 0;
+            const nReps = parseFloat(inReps.value) || 0;
+            volEl.textContent = Math.round(ex.sets * nKg * nReps) + " kg";
+            tipEl.classList.toggle("hidden", !(nReps >= ex.maxRep && ex.maxRep > 0));
+          };
+          inKg.oninput = onInput;
+          inReps.oninput = onInput;
+          listEl.appendChild(card);
+        });
+      }
+
+      function getWeekVolume(mode, w) {
+        let sum = 0;
+        DATA[mode].days.forEach(d => d.exercises.forEach(ex => {
+          const e = state.logs[ex.id + "_w" + w];
+          if (e) sum += ex.sets * (parseFloat(e.kg) || 0) * (parseFloat(e.reps) || 0);
+        }));
+        return Math.round(sum);
+      }
+
+      function renderEvolucao() {
+        const vols = [];
+        let total = 0;
+        for (let w = 1; w <= 8; w++) { const v = getWeekVolume(state.mode, w); vols.push(v); total += v; }
+        document.getElementById("statWeekVol").textContent = vols[state.week - 1].toLocaleString("pt-BR") + " kg";
+        document.getElementById("statTotalVol").textContent = total.toLocaleString("pt-BR") + " kg";
+        const max = Math.max.apply(null, vols.concat([1]));
+        const bars = vols.map((v, i) => {
+          const h = Math.round((v / max) * 90);
+          const x = 20 + i * 35 + 4;
+          const y = 114 - h;
+          const active = (i + 1) === Number(state.week);
+          return '<rect x="' + x + '" y="' + y + '" width="27" height="' + Math.max(h, 2) + '" rx="4" fill="' + (active ? "#10b981" : "#38bdf8") + '" />' +
+                 '<text x="' + (x + 13.5) + '" y="132" text-anchor="middle" fill="#94a3b8" font-size="10">S' + (i + 1) + '</text>';
+        }).join("");
+        document.getElementById("svgChart").innerHTML = '<svg viewBox="0 0 320 140" style="width:100%;height:auto;">' + bars + '</svg>';
+      }
+
+      document.getElementById("weekSelect").onchange = (e) => { state.week = Number(e.target.value) || 1; save(); render(); };
+      document.getElementById("btnModeFB").onclick = () => { state.mode = "fb"; state.tab = "FB1"; save(); render(); };
+      document.getElementById("btnModeUL").onclick = () => { state.mode = "ul"; state.tab = "A"; save(); render(); };
+      document.getElementById("btnReset").onclick = () => {
+        try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+        memoryStorage = null;
+        state = { mode: "fb", week: 1, tab: "FB1", logs: {}, goals: {} };
+        render();
+      };
+      document.getElementById("btnExportCsv").onclick = () => {
+        const lines = ["Protocolo,Treino,Exercicio,Semana,Series,Carga_kg,Reps,Volume_kg"];
+        ["fb", "ul"].forEach(m => DATA[m].days.forEach(d => d.exercises.forEach(ex => {
+          for (let w = 1; w <= 8; w++) {
+            const e = state.logs[ex.id + "_w" + w] || { kg: "", reps: "" };
+            if (e.kg || e.reps) {
+              const vol = Math.round(ex.sets * (parseFloat(e.kg) || 0) * (parseFloat(e.reps) || 0));
+              lines.push('"' + DATA[m].label + '","' + d.name + '","' + ex.name + '",' + w + ',' + ex.sets + ',' + (e.kg || 0) + ',' + (e.reps || 0) + ',' + vol);
+            }
+          }
+        })));
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "controle-treino.csv"; a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      let timerSec = 60, timerId = null;
+      function updateTimerUI() {
+        document.getElementById("timerDisplay").textContent =
+          String(Math.floor(timerSec / 60)).padStart(2, "0") + ":" + String(timerSec % 60).padStart(2, "0");
+      }
+      function setTimer(sec) { clearInterval(timerId); timerId = null; timerSec = sec; document.getElementById("btnTimerToggle").textContent = "▶"; updateTimerUI(); }
+      function startRest(sec) { setTimer(sec); toggleTimer(); }
+      function toggleTimer() {
+        const btn = document.getElementById("btnTimerToggle");
+        if (timerId) { clearInterval(timerId); timerId = null; btn.textContent = "▶"; return; }
+        btn.textContent = "⏸";
+        timerId = setInterval(() => {
+          if (timerSec > 0) { timerSec--; updateTimerUI(); }
+          else { clearInterval(timerId); timerId = null; btn.textContent = "▶"; }
+        }, 1000);
+      }
+      document.querySelectorAll("[data-rest]").forEach(b => { b.onclick = () => setTimer(Number(b.dataset.rest) || 60); });
+      document.getElementById("btnTimerToggle").onclick = toggleTimer;
+
+      load();
+      updateTimerUI();
+      render();
+    })();
+  </script>
+</body>
+</html>
